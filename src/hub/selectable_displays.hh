@@ -3,10 +3,10 @@
 #include "comm/comm_module.hh"
 #include "hub/display_names.hh"
 #include "hub/hub_selected_display.hh"
-#include "hub/rtti_derives.hh"
 #include "widgets/4ms/4ms_widgets.hh"
 #include <algorithm>
 #include <cstdlib>
+#include <cstring>
 #include <cxxabi.h>
 #include <functional>
 #include <rack.hpp>
@@ -35,22 +35,28 @@ inline std::string demangledClassName(rack::widget::Widget *w) {
 	return name;
 }
 
-template<typename T>
-bool isA(rack::widget::Widget *w) {
-	return derivesFrom(typeid(*w), typeid(T));
+// MetaModule doesn't show displays smaller than this full-screen. It also keeps out screws
+// (Rack's stock screws are about 5.08 mm), which dynamic_cast can't recognise across plugins.
+constexpr float MinDisplaySizeMM = 6.f;
+
+inline bool bigEnoughForDisplay(rack::widget::Widget const *w) {
+	return to_mm(w->box.size.x) >= MinDisplaySizeMM || to_mm(w->box.size.y) >= MinDisplaySizeMM;
 }
 
+// Exactly class T, not a subclass. Compared by name: plugins get their own copy of the type_info
+// for classes defined entirely in Rack's headers (e.g. TransparentWidget), so == can fail.
 template<typename T>
 bool isExactly(rack::widget::Widget *w) {
 	return std::strcmp(typeid(*w).name(), typeid(T).name()) == 0;
 }
 
-// Draws only fixed artwork: SVG images, screws, or plain Rack containers holding only those
-// (a subclass might draw something itself, so only the exact Rack classes count)
+// Draws only fixed artwork: SVG images, or plain Rack containers holding only those.
+// A plugin's MetaModule build often leaves these out, and they'd be pointless full-screen.
+// (A subclass might draw something itself, so only the exact Rack container classes count.)
 inline bool isStaticArtwork(rack::widget::Widget *w) {
 	using namespace rack;
 
-	if (isA<widget::SvgWidget>(w) || isA<app::SvgScrew>(w))
+	if (dynamic_cast<widget::SvgWidget *>(w))
 		return true;
 
 	bool plain_container = isExactly<widget::Widget>(w) || isExactly<widget::TransparentWidget>(w) ||
@@ -66,8 +72,6 @@ inline bool isStaticArtwork(rack::widget::Widget *w) {
 // a param, port, coloured light, screw, SVG image/button, or the panel
 // (see metamodule firmware/vcv_plugin/export/src/app/ModuleWidget.cpp). It identifies them by
 // the top-left position, as MetaModule does: to_mm(widget->box.pos).
-// Widgets that only draw fixed artwork are skipped too: a plugin's MetaModule build often
-// leaves them out, and showing them full-screen would be pointless anyway.
 inline std::vector<DisplayChoice> findSelectableDisplays(rack::app::ModuleWidget *mw) {
 	using namespace rack;
 
@@ -77,15 +81,10 @@ inline std::vector<DisplayChoice> findSelectableDisplays(rack::app::ModuleWidget
 
 	auto moduleId = mw->module->getId();
 
-	// MetaModule doesn't show tiny displays full-screen
-	auto big_enough = [](widget::Widget const *w) {
-		return to_mm(w->box.size.x) >= 5 || to_mm(w->box.size.y) >= 5;
-	};
-
 	if (auto *comm = dynamic_cast<CommModule *>(mw->module)) {
 		for (auto *child : mw->children) {
 			auto *display = dynamic_cast<GraphicDisplayWidget *>(child);
-			if (!display || !big_enough(display))
+			if (!display || !bigEnoughForDisplay(display))
 				continue;
 
 			std::string name = "Display";
@@ -106,15 +105,15 @@ inline std::vector<DisplayChoice> findSelectableDisplays(rack::app::ModuleWidget
 		if (child == mw->getPanel())
 			continue;
 
-		// Compare classes by name (isA), not with dynamic_cast: see derivesFrom()
-		if (isA<app::ParamWidget>(child) || isA<app::PortWidget>(child) || isA<app::SvgButton>(child) ||
-			isA<app::SvgPanel>(child) || isStaticArtwork(child))
+		if (dynamic_cast<app::ParamWidget *>(child) || dynamic_cast<app::PortWidget *>(child) ||
+			dynamic_cast<app::SvgButton *>(child) || dynamic_cast<app::SvgPanel *>(child) || isStaticArtwork(child))
 			continue;
 
-		if (isA<app::ModuleLightWidget>(child) && static_cast<app::ModuleLightWidget *>(child)->getNumColors())
+		if (auto *light = dynamic_cast<app::ModuleLightWidget *>(child); light && light->getNumColors())
 			continue;
 
-		if (!big_enough(child) || isHighlight(child))
+		// Screws are kept out by size
+		if (!bigEnoughForDisplay(child) || isHighlight(child))
 			continue;
 
 		class_names.push_back(displayNameFromClass(demangledClassName(child)));
