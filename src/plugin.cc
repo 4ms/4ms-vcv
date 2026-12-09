@@ -64,6 +64,7 @@ __attribute__((__visibility__("default"))) void init(rack::Plugin *p) {
 	p->addModel(modelVCAM);
 	p->addModel(modelVerb);
 	p->addModel(modelMMAudioExpander);
+	p->addModel(modelMMUsbAudio);
 	p->addModel(modelMMButtonExpander);
 	p->addModel(modelOctoPush);
 	p->addModel(modelSoloPush);

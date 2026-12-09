@@ -290,14 +290,27 @@ struct VCVPatchFileWriter {
 		for (auto const &[vcv_id, alias] : module_aliases)
 			pw.setModuleAlias(vcv_id, alias);
 
-		//combine hub aliases and expander aliases
+		//combine hub aliases and expander aliases, indexed by panel jack id
 		JackAlias aliases{jack_aliases};
+		auto place = [](std::vector<std::string> &dst, size_t first, std::vector<std::string> const &src) {
+			if (dst.size() < first + src.size())
+				dst.resize(first + src.size());
+			std::copy(src.begin(), src.end(), dst.begin() + first);
+		};
 		if (expanders.hasAudioExpander()) {
 			auto hub_base = dynamic_cast<MetaModuleHubBase *>(engine->getModule(expanders.getAudioExpanderId()));
 			if (hub_base) {
 				auto &e = hub_base->jack_alias;
-				aliases.in.insert(aliases.in.end(), e.in.begin(), e.in.end());
-				aliases.out.insert(aliases.out.end(), e.out.begin(), e.out.end());
+				place(aliases.in, AudioExpander::exp_to_panel_input(0), e.in);
+				place(aliases.out, AudioExpander::exp_to_panel_output(0), e.out);
+			}
+		}
+		if (expanders.hasUsbAudio()) {
+			auto hub_base = dynamic_cast<MetaModuleHubBase *>(engine->getModule(expanders.getUsbAudioId()));
+			if (hub_base) {
+				auto &e = hub_base->jack_alias;
+				place(aliases.in, UsbAudio::FirstPanelInJack, e.in);
+				place(aliases.out, UsbAudio::FirstPanelOutJack, e.out);
 			}
 		}
 		pw.setJackAliases(aliases);

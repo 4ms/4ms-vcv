@@ -79,6 +79,7 @@ extern rack::Model *modelStMix;
 extern rack::Model *modelBWAVP;
 extern rack::Model *modelMPEG;
 extern rack::Model *modelMMAudioExpander;
+extern rack::Model *modelMMUsbAudio;
 extern rack::Model *modelMMButtonExpander;
 extern rack::Model *modelOctoPush;
 extern rack::Model *modelSoloPush;

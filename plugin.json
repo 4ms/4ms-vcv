@@ -30,6 +30,12 @@
       "tags": ["Expander", "External"]
     },
     {
+      "slug": "MMUsbAudio",
+      "name": "MetaModule USB Audio",
+      "description": "Routes audio to and from a computer over the MetaModule's USB port: 4 inputs from the computer, 4 outputs to it",
+      "tags": ["Expander", "External"]
+    },
+    {
       "slug": "MMButtonExpander",
       "name": "MetaModule Button Expander (MetaButtons)",
       "description": "Expander that adds 8 momentary buttons to the MetaModule",

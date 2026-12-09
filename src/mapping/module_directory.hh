@@ -109,6 +109,20 @@ struct ModuleDirectory {
 		return isAudioExpander(module->model->slug);
 	}
 
+	static bool isUsbAudio(std::string_view slug) {
+		return slug == "MMUsbAudio";
+	}
+
+	static bool isUsbAudio(rack::Module *module) {
+		if (!module || !module->model || !module->model->plugin)
+			return false;
+
+		if (module->model->plugin->slug != "4msCompany")
+			return false;
+
+		return isUsbAudio(module->model->slug);
+	}
+
 	static bool isButtonExpander(std::string_view slug) {
 		return slug == "MMButtonExpander" || slug == "4msCompany:MMButtonExpander";
 	}
@@ -124,11 +138,11 @@ struct ModuleDirectory {
 	}
 
 	static bool isExpander(std::string_view slug) {
-		return isAudioExpander(slug) || isButtonExpander(slug);
+		return isAudioExpander(slug) || isButtonExpander(slug) || isUsbAudio(slug);
 	}
 
 	static bool isExpander(rack::Module *module) {
-		return isAudioExpander(module) || isButtonExpander(module);
+		return isAudioExpander(module) || isButtonExpander(module) || isUsbAudio(module);
 	}
 
 	static bool isHubOrExpander(std::string_view slug) {
