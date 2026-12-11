@@ -5,14 +5,14 @@
 #include "hub/jack_alias_menu.hh"
 #include "widgets/4ms/4ms_widgets.hh"
 #include "widgets/config_element.hh"
+#include <numeric>
 
 namespace MetaModule
 {
 
 // The MetaModule's USB audio jacks. Like the Audio Expander, it only marks
-// which cables go to the USB jacks when the patch is exported: on the
-// MetaModule, USB In 1-4 carry audio from the computer and USB Out 1-4 send
-// audio to it. In VCV Rack it passes nothing (use VCV's Audio module there).
+// which cables go to the USB jacks when the patch is exported, no actual
+// audio comes in or out of this module.
 struct UsbAudioModule : MetaModuleHubBase {
 	using Info = MMUsbAudioInfo;
 
@@ -32,9 +32,9 @@ struct UsbAudioModule : MetaModuleHubBase {
 			std::visit([&creator](auto &el) { creator.config_element(el); }, element);
 		}
 
-		for (auto i = 0u; i < UsbAudio::NumInJacks; i++)
+		for (auto i = 0u; i < cnt.num_outputs; i++)
 			outputInfos[i]->description = "Audio from the computer (USB), +/-10V = full scale";
-		for (auto i = 0u; i < UsbAudio::NumOutJacks; i++)
+		for (auto i = 0u; i < cnt.num_inputs; i++)
 			inputInfos[i]->description = "Audio to the computer (USB), +/-10V = full scale";
 	}
 
@@ -65,13 +65,17 @@ struct UsbAudioWidget : MetaModuleHubWidget {
 		using namespace rack;
 		menu->addChild(new MenuSeparator());
 
-		auto jacks = std::vector<JackMenuCategories>{{"USB In ", MetaModuleHubBase::JackDir::In, {0, 1, 2, 3}},
-													 {"USB Out ", MetaModuleHubBase::JackDir::Out, {0, 1, 2, 3}}};
+		std::vector<unsigned> ins(UsbAudio::MaxInJacks);
+		std::vector<unsigned> outs(UsbAudio::MaxOutJacks);
+		std::iota(ins.begin(), ins.end(), 0u);
+		std::iota(outs.begin(), outs.end(), 0u);
+
+		auto jacks = std::vector<JackMenuCategories>{{"USB In ", MetaModuleHubBase::JackDir::In, ins},
+													 {"USB Out ", MetaModuleHubBase::JackDir::Out, outs}};
 		menu->addChild(createAliasSubmenu(jacks));
 	}
 };
 
 } // namespace MetaModule
 
-rack::Model *modelMMUsbAudio =
-	rack::createModel<MetaModule::UsbAudioModule, MetaModule::UsbAudioWidget>("MMUsbAudio");
+rack::Model *modelMMUsbAudio = rack::createModel<MetaModule::UsbAudioModule, MetaModule::UsbAudioWidget>("MMUsbAudio");

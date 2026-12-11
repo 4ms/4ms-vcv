@@ -32,7 +32,7 @@
     {
       "slug": "MMUsbAudio",
       "name": "MetaModule USB Audio",
-      "description": "Routes audio to and from a computer over the MetaModule's USB port: 4 inputs from the computer, 4 outputs to it",
+      "description": "Routes 16x16 channels of audio to and from a computer over the MetaModule's USB port",
       "tags": ["Expander", "External"]
     },
     {
