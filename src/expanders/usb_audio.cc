@@ -65,8 +65,8 @@ struct UsbAudioWidget : MetaModuleHubWidget {
 		using namespace rack;
 		menu->addChild(new MenuSeparator());
 
-		std::vector<unsigned> ins(UsbAudio::MaxInJacks);
-		std::vector<unsigned> outs(UsbAudio::MaxOutJacks);
+		std::vector<unsigned> ins(UsbAudio::NumInJacks);
+		std::vector<unsigned> outs(UsbAudio::NumOutJacks);
 		std::iota(ins.begin(), ins.end(), 0u);
 		std::iota(outs.begin(), outs.end(), 0u);
 
