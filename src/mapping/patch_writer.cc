@@ -5,6 +5,7 @@
 #include "mapping/module_directory.hh"
 #include "patch-serial/patch_to_yaml.hh"
 #include <algorithm>
+#include <cmath>
 #include <ranges>
 
 namespace MetaModule
